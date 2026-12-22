@@ -3,26 +3,6 @@
  const play=$('play'),loop=$('loop'),seek=$('seek'),wave=$('wave'),ab=$('ab'),status=$('audioStatus');
  const buttons=Array.from(document.querySelectorAll('.switch button'));
  const paths=['original','one','two','three','four','two-third','four-third'].map(n=>'assets/'+n+'.wav');
- // Buffer each WAV locally so seeking also works on hosts without byte ranges.
- function prepare(a){
-   if(a.src)return Promise.resolve();
-   if(!a.pending)a.pending=fetch(a.dataset.file).then(response=>{
-     if(!response.ok)throw Error(response.status);
-     return response.blob();
-   }).then(blob=>{a.src=URL.createObjectURL(blob);return true})
-     .catch(()=>false).finally(()=>{a.pending=null});
-   return a.pending;
- }
- const audio=paths.map(path=>{
-   const a=new Audio();
-   a.preload='auto';
-   a.dataset.file=path;
-   if(location.protocol==='file:')a.src=path;
-   else prepare(a);
-   return a;
- });
- let mode=0,last=4,position=0,running=false,frame,revision=0;
- const current=()=>audio[mode];
  const duration=6.6;
  const output=document.querySelector('output');
  function draw(){
@@ -39,75 +19,136 @@
    }
    g.fillStyle='#ddfff6';g.fillRect(Math.min(w-2,x),0,2,h);
    seek.value=position*1000;
-   seek.setAttribute('aria-valuetext',position.toFixed(1)+' СЃРµРє.');
+   seek.setAttribute('aria-valuetext',position.toFixed(1)+' сек.');
    output.textContent='0:0'+position.toFixed(1)+' / 0:06.6';
+ }
+
+ const fade=0.1;
+ let ctx, loading, sources=[], origin=0, frame, revision=0;
+ let mode=0,last=4,position=0,running=false,repeat=false;
+ // Browsers restrict fetch on file://. The downloadable site carries a local audio pack.
+ async function loadBuffers(){
+   if(location.protocol==='file:'&&!window.aureonWavs){
+     await new Promise((resolve,reject)=>{
+       const pack=document.createElement('script');
+       pack.src='assets/offline.js';pack.onload=resolve;pack.onerror=reject;
+       document.head.append(pack);
+     });
+   }
+   return Promise.all(paths.map(async path=>{
+     let data;
+     if(window.aureonWavs){
+       data=Uint8Array.from(atob(window.aureonWavs[path]),c=>c.charCodeAt(0)).buffer;
+     }else{
+       const response=await fetch(path);
+       if(!response.ok)throw Error('load');
+       data=await response.arrayBuffer();
+     }
+     return ctx.decodeAudioData(data);
+   }));
+ }
+ function time(){
+   if(!sources.length)return position;
+   const elapsed=Math.max(0,ctx.currentTime-origin);
+   return repeat?elapsed%duration:Math.min(duration,elapsed);
  }
  function tick(){
    if(!running)return;
-   if(current().readyState&&!current().paused&&!current().seeking)position=Math.min(duration,current().currentTime);
+   position=time();
+   if(!repeat&&position>=duration){stop(true);return}
    draw();frame=requestAnimationFrame(tick);
  }
  function state(value){
    running=value;
    play.classList.toggle('playing',value);
-   play.setAttribute('aria-label',value?'РџР°СѓР·Р°':'Р’РѕСЃРїСЂРѕРёР·РІРµСЃС‚Рё');
+   play.setAttribute('aria-label',value?'Пауза':'Воспроизвести');
    cancelAnimationFrame(frame);
    if(value)frame=requestAnimationFrame(tick);
  }
- function stop(){
-   revision++;
-   const a=current();
-   if(running&&a.readyState&&!a.paused&&!a.seeking)position=a.currentTime;
-   a.pause();status.textContent="";state(false);draw();
+ function release(){
+   if(!sources.length)return;
+   const now=ctx.currentTime;
+   for(const {node,gain} of sources){
+     ramp(gain.gain,0,now,.008);
+     node.onended=()=>{node.disconnect();gain.disconnect()};
+     node.stop(now+.009);
+   }
+   sources=[];
  }
- function seekTo(time){
-   position=time;
-   if(current().readyState)current().currentTime=time;draw();
+ function stop(reset=false){
+   revision++;
+   position=reset?0:time();
+   release();status.textContent='';state(false);draw();
+ }
+ function seekTo(t){
+   position=t;
+   if(sources.length){release();start()}
+   draw();
+ }
+ // Keep the instantaneous level when a second click interrupts a fade.
+ function ramp(param,target,now,seconds){
+   const level=param.value;
+   param.cancelScheduledValues(now);
+   param.setValueAtTime(level,now);
+   param.linearRampToValueAtTime(target,now+seconds);
  }
  async function start(){
-   const a=current(),id=++revision;
-   status.textContent='';
-   if(a.error)a.load();
+   const id=++revision;
    if(position>=duration-.005)position=0;
+   state(true);
    try{
-     state(true);
-     if(!a.src){
-       status.textContent='Загрузка записи…';
-       const ok=await prepare(a);
-       if(id!==revision)return;
-       if(!ok)throw Error('load');
-       status.textContent='';
-     }
-     seekTo(position);
-     if(!a.readyState)a.currentTime=position;
-     await a.play();
+     if(!ctx)ctx=new AudioContext();
+     if(!loading)status.textContent='Загрузка записи…';
+     const resumed=ctx.resume();
+     if(!loading)loading=loadBuffers().catch(e=>{loading=null;throw e});
+     const [buffers]=await Promise.all([loading,resumed]);
+     if(id!==revision)return;
+     status.textContent='';
+     const when=ctx.currentTime+.012;
+     origin=when-position;
+     // All seven takes share one sample clock. Only gain changes on A/B.
+     sources=buffers.map((buffer,i)=>{
+       const node=ctx.createBufferSource(),gain=ctx.createGain();
+       node.buffer=buffer;node.loop=repeat;node.loopEnd=duration;
+       gain.gain.value=0;
+       gain.gain.setValueAtTime(0,when);
+       gain.gain.linearRampToValueAtTime(i===mode?1:0,when+.008);
+       node.connect(gain).connect(ctx.destination);
+       node.start(when,position);
+       return {node,gain};
+     });
+     sources[0].node.onended=()=>{if(!repeat)stop(true)};
    }catch(e){
-     if(id===revision){state(false);status.textContent='РќРµ СѓРґР°Р»РѕСЃСЊ РІРѕСЃРїСЂРѕРёР·РІРµСЃС‚Рё Р·Р°РїРёСЃСЊ. РќР°Р¶РјРё РµС‰С‘ СЂР°Р·, С‡С‚РѕР±С‹ РїРѕРІС‚РѕСЂРёС‚СЊ.'}
+     if(id===revision){stop();status.textContent='Не удалось загрузить запись. Нажми ещё раз, чтобы повторить.'}
    }
  }
  function select(i){
-   if(i===mode)return;
-   const resume=running;
-   stop();mode=i;
+   mode=i;
    if(i)last=i;
    buttons.forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
-   ab.textContent=i?'Рљ РѕСЂРёРіРёРЅР°Р»Сѓ':'Рљ РѕР±СЂР°Р±РѕС‚РєРµ В· '+buttons[last].textContent;
-   status.textContent='';
-   if(resume)start();else seekTo(position);
+   ab.textContent=i?'К оригиналу':'К обработке · '+buttons[last].textContent;
+   if(sources.length){
+     const now=ctx.currentTime;
+     sources.forEach(({gain},j)=>ramp(gain.gain,j===i?1:0,now,fade));
+   }
+   draw();
  }
  buttons.forEach((b,i)=>b.onclick=()=>select(i));
- ab.textContent='Рљ РѕР±СЂР°Р±РѕС‚РєРµ В· 4 РґР°Р±Р»Р°';
+ select(0);
  ab.onclick=()=>select(mode?0:last);
  play.onclick=()=>running?stop():start();
  $('restart').onclick=()=>seekTo(0);
  loop.onclick=()=>{
-   const value=!current().loop;
-   audio.forEach(a=>a.loop=value);
-   loop.setAttribute('aria-pressed',value);
+   position=time();
+   repeat=!repeat;
+   if(sources.length){
+     origin=ctx.currentTime-position;
+     sources.forEach(({node})=>node.loop=repeat);
+   }
+   loop.setAttribute('aria-pressed',repeat);
  };
  seek.oninput=()=>seekTo(Number(seek.value)/1000);
- audio.forEach(a=>a.onended=()=>{if(current()===a&&a.ended){stop();seekTo(0)}});
- window.addEventListener('pagehide',stop);
+ window.addEventListener('pagehide',()=>stop());
  new ResizeObserver(draw).observe(wave);
  draw();
 })();
