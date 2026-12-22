@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AUREON — Doubler · вокальные плагины</title>
+<meta name="description" content="Сделайте из одной записи до четырёх вокальных даблов и гармонию. AUREON Doubler для Windows x64, VST3.">
+<link rel="icon" href="assets/Aureon.ico"><link rel="stylesheet" href="style.css?v=7"><link rel="stylesheet" href="studio.css?v=7">
+<script defer src="project.js"></script><script defer src="motion.js"></script><script defer src="common.js"></script><script defer src="app.js?v=7"></script><script defer src="player.js?v=7"></script></head>
+<body>
+<header class="wrap"><a class="brand" href="index.html"><i></i>AUREON</a>
+<nav><a href="index.html#plugins">← Все плагины</a><a href="#listen">Послушать</a><a href="#plugins">Возможности</a><a href="#download">Обновления</a><a href="#support">Поддержать</a></nav>
+<a class="git" data-git target="_blank" rel="noopener">GitHub <span>↗</span></a>
+<button id="menu" aria-label="Меню" aria-expanded="false">☰</button></header>
+<main id="home">
+<section class="hero wrap">
+<div class="field"><canvas id="sphere" aria-hidden="true"></canvas></div>
+<div class="intro">
+<div class="kicker"><b></b> AUREON DOUBLER <em>/</em> VST3</div>
+<h1>Голос<br>в <span>объёме.</span></h1>
+<p>Из одной вокальной партии — до четырёх даблов и&nbsp;гармония. Разведи голоса по сторонам и&nbsp;оставь лид в центре.</p>
+<div class="actions"><a class="cta" href="#download">Скачать бесплатно <svg viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4"/></svg></a>
+<a class="listen" href="#listen"><i>▶</i> Сравнить звук</a></div>
+<small>Windows x64　 /　 VST3　 /　 v0.6.0</small>
+</div>
+<div class="coord">01　/　DOUBLER</div>
+</section>
+<section class="wrap demo" id="listen">
+<div class="tag">01　/　АУДИОДЕМО</div>
+<div class="row"><h2>Услышь разницу</h2><p>Переключай варианты на одной и той же фразе.<br>Громкость всех примеров выровнена.</p></div>
+<div class="player">
+<div class="switch" role="group" aria-label="Варианты звучания"><button aria-pressed="true">Оригинал</button><button aria-pressed="false">1 дабл</button><button aria-pressed="false">2 дабла</button><button aria-pressed="false">3 дабла</button><button aria-pressed="false">4 дабла</button><button aria-pressed="false">2 + терция</button><button aria-pressed="false">4 + терция</button></div>
+<div class="controls">
+<button id="play" aria-label="Воспроизвести"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4L20 12L7 20Z"/><path d="M7 5V19M17 5V19"/></svg></button>
+<div class="track"><canvas id="wave"></canvas><input id="seek" type="range" min="0" max="6600" value="0" step="10" aria-label="Позиция в записи"></div>
+</div>
+<div class="deck">
+<button id="restart" aria-label="С начала" title="С начала"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
+<button id="loop" aria-label="Повтор" aria-pressed="false" title="Повтор"><svg viewBox="0 0 24 24"><path d="M3 12V9q0-3 3-3h14m-4-4 4 4-4 4M21 12v3q0 3-3 3H4m4 4-4-4 4-4"/></svg></button>
+<output aria-live="off">0:00.0 / 0:06.6</output>
+<button id="ab" title="Сравнить оригинал и последний выбранный вариант">К обработке</button>
+</div>
+<div id="audioStatus" role="status"></div></div>
+</section>
+<section class="wrap product" id="plugins">
+<div class="shot"><img src="assets/doubler.png?v=6" width="512" height="610" alt="Интерфейс AUREON Doubler с четырьмя даблами и верхней терцией"></div>
+<div class="details"><div class="tag">02　/　ВОЗМОЖНОСТИ</div><h2>Doubler</h2>
+<p>Загрузи файл или запиши фрагмент прямо с дорожки. Обработка выполняется на твоём компьютере.</p>
+<details open><summary>От одного до четырёх даблов</summary><p>Выбери число даблов в панели «Слои голоса». Один дабл звучит по центру, два расходятся по сторонам. Третий усиливает центр, а в режиме четырёх даблов звучат две стереопары.</p></details>
+<details><summary>Гармония в тональности</summary><p>Добавь терцию или октаву вверх и вниз либо квинту вверх. Оставь автоматический выбор тональности или укажи её вручную.</p></details>
+<details><summary>Отдельные WAV для микса</summary><p>Нажми на точку, чтобы послушать голос. Перетащи её в DAW или возьми сферу за центр для переноса всех слоёв в 24 битах.</p></details>
+<details><summary>Форматы и ограничения</summary><p>WAV, MP3, FLAC и AIFF, до 90 секунд. Лучше всего работает один голос без аккомпанемента. Стереовход сводится в моно.</p></details></div>
+</section>
+<section class="wrap release" id="download"><div class="tag">03　/　ЗАГРУЗКА</div>
+<div class="row"><div><h2>AUREON Doubler</h2><p>Версия 0.6.0　 ·　 Windows x64　 ·　 VST3</p></div>
+<a class="cta" href="https://github.com/meucoz7/AUREON-Doubler/releases/download/v0.6.0/AUREON-Doubler-Setup.exe" download>Скачать установщик ↓</a></div>
+<details open><summary>Что нового в 0.6.0</summary><p>Теперь можно создать от одного до четырёх даблов и добавить отдельную гармонию. Каждый голос доступен для прослушивания и экспорта. По умолчанию выбраны два дабла.</p></details>
+<details><summary>Версия 0.5.0</summary><p>Нажми на логотип AUREON в плагине, чтобы открыть информацию о проекте, профиль GitHub и поддержку. Если подключён канал обновлений, здесь же появится уведомление о новой версии.</p></details>
+<details><summary>Как установить или обновить</summary><p>Сохрани проект и закрой DAW. Запусти установщик, выбери «Установить» или «Обновить плагин». Открой DAW и обнови список VST3. Папка плагина — <code>%LOCALAPPDATA%\Programs\Common\VST3</code>. Требуются .NET Framework 4.8 и библиотеки Microsoft VC++ x64. Установщик без цифровой подписи.</p></details>
+<details><summary>Как работает проверка версий</summary><p>В сборке 0.6.0 автоматическая проверка выключена. Новые версии можно скачать на <a href="https://github.com/meucoz7/AUREON-Doubler/releases"><u>GitHub Releases</u></a>. Вокал и проекты остаются на компьютере.</p></details>
+</section>
+<section class="wrap support" id="support"><div class="tag">04　/　ПОДДЕРЖКА</div><h2>Поддержать AUREON</h2><p>Поделись проектом, напиши автору на GitHub или поддержи разработку переводом.</p>
+<div class="wallet"><div><strong id="network"></strong><code id="address"></code></div><button id="copy">Скопировать адрес</button></div>
+<a class="git" data-git target="_blank" rel="noopener">GitHub автора ↗</a></section>
+</main><footer class="wrap"><a class="brand" href="index.html"><i></i>AUREON</a><button id="motion">Пауза анимации</button><a href="#home">Наверх ↑</a></footer>
+</body></html>
+
